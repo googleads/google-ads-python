@@ -6,5 +6,5 @@ google-api-core==2.41.0
 proto-plus==1.26.1
 protobuf==6.33.5
 googleapis-common-protos==1.69.2
-grpcio==1.66.2
-grpcio-status==1.66.2
+grpcio==1.72.1
+grpcio-status==1.72.1

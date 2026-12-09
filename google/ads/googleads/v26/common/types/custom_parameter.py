@@ -30,7 +30,7 @@ __protobuf__ = proto.module(
 
 class CustomParameter(proto.Message):
     r"""A mapping that can be used by custom parameter tags in a
-    ``tracking_url_template``, ``final_urls``, or ``mobile_final_urls``.
+    ``tracking_url_template``, ``final_urls``, or ``final_mobile_urls``.
 
 
     .. _oneof: https://proto-plus-python.readthedocs.io/en/stable/fields.html#oneofs-mutually-exclusive-fields

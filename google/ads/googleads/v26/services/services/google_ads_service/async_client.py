@@ -974,6 +974,12 @@ class GoogleAdsServiceAsyncClient:
     parse_parental_status_view_path = staticmethod(
         GoogleAdsServiceClient.parse_parental_status_view_path
     )
+    partner_match_user_list_view_path = staticmethod(
+        GoogleAdsServiceClient.partner_match_user_list_view_path
+    )
+    parse_partner_match_user_list_view_path = staticmethod(
+        GoogleAdsServiceClient.parse_partner_match_user_list_view_path
+    )
     payments_account_path = staticmethod(
         GoogleAdsServiceClient.payments_account_path
     )

@@ -44,8 +44,8 @@ class ResolveMultiPartyAuthReviewRequest(proto.Message):
         customer_id (str):
             Required. The ID of the customer.
         operations (MutableSequence[google.ads.googleads.v26.services.types.ResolveMultiPartyAuthReviewOperation]):
-            Required. The operations to perform.
-            Currently only one operation is supported.
+            Required. The operations to perform. There is
+            a limit of 100 operations per request.
     """
 
     customer_id: str = proto.Field(

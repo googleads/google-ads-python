@@ -673,8 +673,8 @@ class MultiPartyAuthReviewServiceClient(
                 should not be set.
             operations (MutableSequence[google.ads.googleads.v26.services.types.ResolveMultiPartyAuthReviewOperation]):
                 Required. The operations to perform.
-                Currently only one operation is
-                supported.
+                There is a limit of 100 operations per
+                request.
 
                 This corresponds to the ``operations`` field
                 on the ``request`` instance; if ``request`` is provided, this

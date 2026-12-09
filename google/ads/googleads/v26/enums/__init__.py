@@ -244,6 +244,7 @@ __lazy_modules__ = {
     "google.ads.googleads.v26.types.legacy_app_install_ad_app_store",
     "google.ads.googleads.v26.types.lift_measurement_flight_status",
     "google.ads.googleads.v26.types.lift_metric_type",
+    "google.ads.googleads.v26.types.lift_outcome",
     "google.ads.googleads.v26.types.linked_account_type",
     "google.ads.googleads.v26.types.linked_product_type",
     "google.ads.googleads.v26.types.listing_group_filter_custom_attribute_index",
@@ -764,6 +765,7 @@ from .types.lift_measurement_flight_status import (
     LiftMeasurementFlightStatusEnum,
 )
 from .types.lift_metric_type import LiftMetricTypeEnum
+from .types.lift_outcome import LiftOutcomeEnum
 from .types.linked_account_type import LinkedAccountTypeEnum
 from .types.linked_product_type import LinkedProductTypeEnum
 from .types.listing_group_filter_custom_attribute_index import (
@@ -1313,6 +1315,7 @@ __all__ = (
     "LegacyAppInstallAdAppStoreEnum",
     "LiftMeasurementFlightStatusEnum",
     "LiftMetricTypeEnum",
+    "LiftOutcomeEnum",
     "LinkedAccountTypeEnum",
     "LinkedProductTypeEnum",
     "ListingGroupFilterCustomAttributeIndexEnum",

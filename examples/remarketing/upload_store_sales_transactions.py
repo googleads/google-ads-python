@@ -21,6 +21,7 @@ See https://support.google.com/google-ads/answer/7620302 for more details.
 import argparse
 from datetime import datetime
 import hashlib
+import re
 import sys
 from typing import List, Optional, Tuple
 
@@ -475,7 +476,8 @@ def build_offline_user_data_job_operations(
     Returns:
         A list of OfflineUserDataJobOperations.
     """
-    # Create the first transaction for upload with an email address and state.
+    # Create the first transaction for upload with an email address, phone
+    # number, and state.
     user_data_with_email_address_operation: OfflineUserDataJobOperation = (
         client.get_type("OfflineUserDataJobOperation")
     )
@@ -484,11 +486,18 @@ def build_offline_user_data_job_operations(
     )
     email_identifier: UserIdentifier = client.get_type("UserIdentifier")
     # Hash normalized email addresses based on SHA-256 hashing algorithm.
-    email_identifier.hashed_email = normalize_and_hash("dana@example.com")
+    email_identifier.hashed_email = normalize_and_hash_email_address(
+        "dana.2+myalias@gmail.com"
+    )
+    phone_identifier: UserIdentifier = client.get_type("UserIdentifier")
+    # Hash normalized phone numbers based on SHA-256 hashing algorithm.
+    phone_identifier.hashed_phone_number = normalize_and_hash_phone_number(
+        "+1 (800) 555-0101"
+    )
     state_identifier: UserIdentifier = client.get_type("UserIdentifier")
     state_identifier.address_info.state = "NY"
     user_data_with_email_address.user_identifiers.extend(
-        [email_identifier, state_identifier]
+        [email_identifier, phone_identifier, state_identifier]
     )
     user_data_with_email_address.transaction_attribute.conversion_action = (
         client.get_service("ConversionActionService").conversion_action_path(
@@ -593,6 +602,63 @@ def normalize_and_hash(s: str) -> str:
         A normalized (lowercase, remove whitespace) and SHA-256 hashed string.
     """
     return hashlib.sha256(s.strip().lower().encode()).hexdigest()
+
+
+def normalize_and_hash_email_address(email_address: str) -> str:
+    """Returns the result of normalizing and hashing an email address.
+
+    For this use case, Google Ads requires removal of any '.' characters or
+    trailing '+' and characters that follow it from the username portion of the
+    email address if the domain is 'gmail.com' or 'googlemail.com'.
+
+    Args:
+        email_address: An email address to normalize.
+
+    Returns:
+        A normalized (lowercase, removed whitespace) and SHA-256 hashed string.
+    """
+    # Removes all whitespace (leading, trailing, and intermediate) from the
+    # email address.
+    normalized_email: str = re.sub(r"\s+", "", email_address.lower())
+    email_parts: List[str] = normalized_email.split("@", 1)
+    if len(email_parts) == 2 and email_parts[1] in (
+        "gmail.com",
+        "googlemail.com",
+    ):
+        # Removes any '.' characters from the portion of the email address
+        # before the domain if the domain is gmail.com or googlemail.com.
+        email_parts[0] = email_parts[0].replace(".", "")
+        # Removes any '+' and all characters that follow it from the portion of
+        # the email address before the domain if the domain is gmail.com or
+        # googlemail.com.
+        email_parts[0] = re.sub(r"\+.*", "", email_parts[0])
+        normalized_email = "@".join(email_parts)
+    return normalize_and_hash(normalized_email)
+
+
+def normalize_and_hash_phone_number(phone_number: str) -> str:
+    """Returns the result of normalizing and hashing a phone number.
+
+    For this use case, Google Ads requires phone numbers to be in E.164 format.
+
+    Args:
+        phone_number: A phone number to normalize.
+
+    Returns:
+        A normalized (E.164 format) and SHA-256 hashed string.
+
+    Raises:
+        ValueError: If the phone number is not in E.164 format after
+            normalization.
+    """
+    # Removes non-digit characters and prepends a leading '+' sign.
+    digits_only: str = re.sub(r"[^0-9]", "", phone_number)
+    formatted_phone: str = f"+{digits_only}"
+    if not re.fullmatch(r"^\+[1-9]\d{6,14}$", formatted_phone):
+        raise ValueError(
+            f"Phone number must be in E.164 format: {phone_number}"
+        )
+    return normalize_and_hash(formatted_phone)
 
 
 def check_job_status(

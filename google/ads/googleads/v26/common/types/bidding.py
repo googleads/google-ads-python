@@ -136,21 +136,17 @@ class MaximizeConversions(proto.Message):
 
     Attributes:
         cpc_bid_ceiling_micros (int):
-            Maximum bid limit that can be set by the bid
-            strategy. The limit applies to all keywords
-            managed by the strategy. Mutable for portfolio
-            bidding strategies only. Note that for Google
-            Ads Search campaigns, bid limits are not
-            supported and are disregarded by the bidding
-            system.
+            Maximum bid limit that can be set by the bid strategy. The
+            limit applies to all keywords managed by the strategy.
+            Mutable for portfolio bidding strategies only. For Google
+            Ads Search campaigns, the bidding system ignores this field
+            unless ``target_cpa_micros`` is set.
         cpc_bid_floor_micros (int):
-            Minimum bid limit that can be set by the bid
-            strategy. The limit applies to all keywords
-            managed by the strategy. Mutable for portfolio
-            bidding strategies only. Note that for Google
-            Ads Search campaigns, bid limits are not
-            supported and are disregarded by the bidding
-            system.
+            Minimum bid limit that can be set by the bid strategy. The
+            limit applies to all keywords managed by the strategy.
+            Mutable for portfolio bidding strategies only. For Google
+            Ads Search campaigns, the bidding system ignores this field
+            unless ``target_cpa_micros`` is set.
         target_cpa_micros (int):
             The target cost-per-action (CPA) option. This
             is the average amount that you would like to
@@ -195,21 +191,17 @@ class MaximizeConversionValue(proto.Message):
             aim to achieve the highest possible ROAS for the
             budget.
         cpc_bid_ceiling_micros (int):
-            Maximum bid limit that can be set by the bid
-            strategy. The limit applies to all keywords
-            managed by the strategy. Mutable for portfolio
-            bidding strategies only. Note that for Google
-            Ads Search campaigns, bid limits are not
-            supported and are disregarded by the bidding
-            system.
+            Maximum bid limit that can be set by the bid strategy. The
+            limit applies to all keywords managed by the strategy.
+            Mutable for portfolio bidding strategies only. For Google
+            Ads Search campaigns, the bidding system ignores this field
+            unless ``target_roas`` is set.
         cpc_bid_floor_micros (int):
-            Minimum bid limit that can be set by the bid
-            strategy. The limit applies to all keywords
-            managed by the strategy. Mutable for portfolio
-            bidding strategies only. Note that for Google
-            Ads Search campaigns, bid limits are not
-            supported and are disregarded by the bidding
-            system.
+            Minimum bid limit that can be set by the bid strategy. The
+            limit applies to all keywords managed by the strategy.
+            Mutable for portfolio bidding strategies only. For Google
+            Ads Search campaigns, the bidding system ignores this field
+            unless ``target_roas`` is set.
         target_roas_tolerance_percent_millis (int):
             The percent of ROAS(return on advertising
             spend) degradation tolerance allowed to increase

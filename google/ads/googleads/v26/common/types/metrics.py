@@ -20,6 +20,7 @@ from typing import MutableSequence
 import proto  # type: ignore
 
 from google.ads.googleads.v26.enums.types import interaction_event_type
+from google.ads.googleads.v26.enums.types import lift_outcome
 from google.ads.googleads.v26.enums.types import quality_score_bucket
 from google.ads.googleads.v26.enums.types import reach_metric_state
 
@@ -1571,9 +1572,8 @@ class Metrics(proto.Message):
             The number of unique users who saw your ad
             during the requested time period. This metric
             cannot be aggregated, and can only be requested
-            for date ranges of 92 days or less. This metric
-            is available for following campaign types -
-            Display, Video, Discovery and App.
+            for date ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users``.
         average_impression_frequency_per_user (float):
@@ -1581,8 +1581,7 @@ class Metrics(proto.Message):
             your ad during the requested time period. This
             metric cannot be aggregated, and can only be
             requested for date ranges of 92 days or less.
-            This metric is available for following campaign
-            types - Display, Video, Discovery and App.
+            Data is only available for the last 3 years.
 
             This field is a member of `oneof`_ ``_average_impression_frequency_per_user``.
         linked_entities_count (int):
@@ -1786,74 +1785,83 @@ class Metrics(proto.Message):
             This field is a member of `oneof`_ ``_cost_converted_currency_per_platform_comparable_conversion``.
         unique_users_two_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad two or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad two or more times within the
+            selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_two_plus``.
         unique_users_three_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad three or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad three or more times within
+            the selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_three_plus``.
         unique_users_four_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad four or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad four or more times within the
+            selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_four_plus``.
         unique_users_five_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad five or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad five or more times within the
+            selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_five_plus``.
         unique_users_six_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad six or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad six or more times within the
+            selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_six_plus``.
         unique_users_seven_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad seven or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad seven or more times within
+            the selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_seven_plus``.
         unique_users_eight_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad eight or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad eight or more times within
+            the selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_eight_plus``.
         unique_users_nine_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad nine or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad nine or more times within the
+            selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_nine_plus``.
         unique_users_ten_plus (int):
             This metric counts the unique individuals who
-            were shown your video ad ten or more times
-            within the selected date range. This metric
-            cannot be aggregated, and can only be requested
-            for date ranges of 31 days or less.
+            were shown your ad ten or more times within the
+            selected date range. This metric cannot be
+            aggregated, and can only be requested for date
+            ranges of 92 days or less. Data is only
+            available for the last 3 years.
 
             This field is a member of `oneof`_ ``_unique_users_ten_plus``.
         value_adjustment (float):
@@ -3096,6 +3104,34 @@ class Metrics(proto.Message):
             or more times within the selected date range.
 
             This field is a member of `oneof`_ ``_unique_users_ten_plus_info``.
+        partner_match_impressions (int):
+            The number of impressions of ads shown to users in Partner
+            Match user lists. An impression is counted for every Partner
+            Match user list that contains the user who was shown the ad,
+            so summing this metric across user lists can count the same
+            impression more than once. This metric is only available in
+            the ``partner_match_user_list_view`` report.
+
+            This field is a member of `oneof`_ ``_partner_match_impressions``.
+        partner_match_cost_micros (int):
+            The media cost of ads shown to users in Partner Match user
+            lists, in micros of the customer's currency. The cost is
+            counted for every Partner Match user list that contains the
+            user who was shown the ad, so summing this metric across
+            user lists can count the same cost more than once. This
+            metric is only available in the
+            ``partner_match_user_list_view`` report.
+
+            This field is a member of `oneof`_ ``_partner_match_cost_micros``.
+        search_lift_outcome (google.ads.googleads.v26.enums.types.LiftOutcomeEnum.LiftOutcome):
+            The statistical outcome of a Search Lift
+            study query.
+        conversion_lift_outcome (google.ads.googleads.v26.enums.types.LiftOutcomeEnum.LiftOutcome):
+            The statistical outcome of a Conversion Lift
+            or A/B + Lift study query.
+        brand_lift_outcome (google.ads.googleads.v26.enums.types.LiftOutcomeEnum.LiftOutcome):
+            The statistical outcome of a Brand Lift study
+            query.
     """
 
     absolute_top_impression_percentage: float = proto.Field(
@@ -5031,6 +5067,33 @@ class Metrics(proto.Message):
         number=555,
         optional=True,
         message="ReachMetricInfo",
+    )
+    partner_match_impressions: int = proto.Field(
+        proto.INT64,
+        number=567,
+        optional=True,
+    )
+    partner_match_cost_micros: int = proto.Field(
+        proto.INT64,
+        number=568,
+        optional=True,
+    )
+    search_lift_outcome: lift_outcome.LiftOutcomeEnum.LiftOutcome = proto.Field(
+        proto.ENUM,
+        number=569,
+        enum=lift_outcome.LiftOutcomeEnum.LiftOutcome,
+    )
+    conversion_lift_outcome: lift_outcome.LiftOutcomeEnum.LiftOutcome = (
+        proto.Field(
+            proto.ENUM,
+            number=570,
+            enum=lift_outcome.LiftOutcomeEnum.LiftOutcome,
+        )
+    )
+    brand_lift_outcome: lift_outcome.LiftOutcomeEnum.LiftOutcome = proto.Field(
+        proto.ENUM,
+        number=571,
+        enum=lift_outcome.LiftOutcomeEnum.LiftOutcome,
     )
 
 

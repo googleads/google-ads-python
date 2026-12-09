@@ -554,6 +554,9 @@ from .paid_organic_search_term_view import (
 from .parental_status_view import (
     ParentalStatusView,
 )
+from .partner_match_user_list_view import (
+    PartnerMatchUserListView,
+)
 from .payments_account import (
     PaymentsAccount,
 )
@@ -884,6 +887,7 @@ __all__ = (
     "OperatingSystemVersionConstant",
     "PaidOrganicSearchTermView",
     "ParentalStatusView",
+    "PartnerMatchUserListView",
     "PaymentsAccount",
     "PerStoreView",
     "PerformanceMaxPlacementView",

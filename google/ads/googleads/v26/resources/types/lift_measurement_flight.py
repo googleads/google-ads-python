@@ -39,6 +39,14 @@ __protobuf__ = proto.module(
 class LiftMeasurementFlight(proto.Message):
     r"""A brand lift measurement flight.
 
+    Note: Queries against this resource return an empty stream
+    (``results: []``) if the customer account is not allowlisted for
+    Lift measurement or has no enabled or stopped Lift measurement
+    flights. See
+    https://developers.google.com/google-ads/api/docs/experiments/lift-reporting
+    for reporting and diagnostic guidance.
+
+
     .. _oneof: https://proto-plus-python.readthedocs.io/en/stable/fields.html#oneofs-mutually-exclusive-fields
 
     Attributes:

@@ -120,11 +120,15 @@ class MutateCustomerUserAccessInvitationResult(proto.Message):
 
     Attributes:
         resource_name (str):
-            Returned for successful operations.
+            Returned for successful operations that do
+            not require multi-party authorization. Not
+            populated when a multi-party authorization
+            review is required.
         multi_party_auth_review (str):
             The resource name of the multi-party
             authorization review associated with this
-            mutate.
+            mutate. Populated only when the operation
+            requires multi-party authorization.
     """
 
     resource_name: str = proto.Field(

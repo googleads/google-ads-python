@@ -3609,6 +3609,28 @@ class GoogleAdsServiceClient(metaclass=GoogleAdsServiceClientMeta):
         return m.groupdict() if m else {}
 
     @staticmethod
+    def partner_match_user_list_view_path(
+        customer_id: str,
+        user_list_id: str,
+        partner_customer_id: str,
+    ) -> str:
+        """Returns a fully-qualified partner_match_user_list_view string."""
+        return "customers/{customer_id}/partnerMatchUserListViews/{user_list_id}~{partner_customer_id}".format(
+            customer_id=customer_id,
+            user_list_id=user_list_id,
+            partner_customer_id=partner_customer_id,
+        )
+
+    @staticmethod
+    def parse_partner_match_user_list_view_path(path: str) -> Dict[str, str]:
+        """Parses a partner_match_user_list_view path into its component segments."""
+        m = re.match(
+            r"^customers/(?P<customer_id>.+?)/partnerMatchUserListViews/(?P<user_list_id>.+?)~(?P<partner_customer_id>.+?)$",
+            path,
+        )
+        return m.groupdict() if m else {}
+
+    @staticmethod
     def payments_account_path(
         customer_id: str,
         payments_account_id: str,

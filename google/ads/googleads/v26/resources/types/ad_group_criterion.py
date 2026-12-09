@@ -201,7 +201,7 @@ class AdGroupCriterion(proto.Message):
         url_custom_parameters (MutableSequence[google.ads.googleads.v26.common.types.CustomParameter]):
             The list of mappings used to substitute custom parameter
             tags in a ``tracking_url_template``, ``final_urls``, or
-            ``mobile_final_urls``.
+            ``final_mobile_urls``.
         primary_status (google.ads.googleads.v26.enums.types.AdGroupCriterionPrimaryStatusEnum.AdGroupCriterionPrimaryStatus):
             Output only. The primary status for the ad
             group criterion.

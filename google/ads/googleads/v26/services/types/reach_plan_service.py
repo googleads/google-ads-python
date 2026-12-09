@@ -168,7 +168,8 @@ class ConversionRateSuggestion(proto.Message):
             conversion rate.
         plannable_product_code (str):
             The code associated with the plannable product (for example:
-            DEMAND_GEN). To list all plannable product codes, use
+            DEMAND_GEN_MAX_CONVERSIONS). To list all plannable product
+            codes, use
             [ReachPlanService.ListPlannableProducts][google.ads.googleads.v26.services.ReachPlanService.ListPlannableProducts].
         surface_targeting (google.ads.googleads.v26.services.types.SurfaceTargeting):
             The surfaces associated with the plannable
@@ -835,7 +836,7 @@ class GenerateReachForecastRequest(proto.Message):
 
             The effective frequency value provided here will also be
             used as the minimum effective frequency for the reported
-            reach metrics.
+            reach metrics in Forecast.
 
             This field cannot be combined with the
             min_effective_frequency field.
@@ -933,7 +934,9 @@ class EffectiveFrequencyLimit(proto.Message):
         effective_frequency_breakdown_limit (int):
             The highest effective frequency value to include in
             Forecast.effective_frequency_breakdowns. This field supports
-            frequencies 1-10, inclusive.
+            frequencies 1-10, inclusive, and is also used as the minimum
+            effective frequency for the reported reach metrics in
+            Forecast.
     """
 
     effective_frequency_breakdown_limit: int = proto.Field(
@@ -1090,8 +1093,9 @@ class PlannedProduct(proto.Message):
     Attributes:
         plannable_product_code (str):
             Required. Selected product for planning. The code associated
-            with the ad product (for example: Trueview, Bumper). To list
-            the available plannable product codes use
+            with the ad product (for example: VIDEO_REACH_CAMPAIGN,
+            VIDEO_VIEW_CAMPAIGN). To list the available plannable
+            product codes use
             [ReachPlanService.ListPlannableProducts][google.ads.googleads.v26.services.ReachPlanService.ListPlannableProducts].
 
             This field is a member of `oneof`_ ``_plannable_product_code``.
@@ -1106,8 +1110,9 @@ class PlannedProduct(proto.Message):
             Conversion rate as a decimal between 0 and 1, exclusive. For
             example: if 2% of ad interactions are expected to lead to
             conversions, conversion_rate should be 0.02. This field is
-            required for DEMAND_GEN plannable products. It is not
-            supported for other plannable products.
+            required for the DEMAND_GEN_MAX_CONVERSIONS plannable
+            product and optional for the DEMAND_GEN_MAX_CLICKS plannable
+            product. It is not supported for other plannable products.
 
             This field is a member of `oneof`_ ``_conversion_rate``.
         advanced_product_targeting (google.ads.googleads.v26.services.types.AdvancedProductTargeting):
@@ -1266,14 +1271,27 @@ class Forecast(proto.Message):
             no effective_frequency_limit was set, this list will be
             empty.
         on_target_coview_reach (int):
-            Number of unique people reached that exactly
-            matches the Targeting including co-viewers.
+            Number of unique people reached at least
+            GenerateReachForecastRequest.min_effective_frequency or
+            GenerateReachForecastRequest.effective_frequency_limit times
+            that exactly matches the Targeting including co-viewers.
+
+            Note that a minimum number of unique people must be reached
+            in order for data to be reported. If the minimum number is
+            not met, the on_target_coview_reach value will be rounded to
+            0.
 
             This field is a member of `oneof`_ ``_on_target_coview_reach``.
         total_coview_reach (int):
-            Number of unique people reached including
-            co-viewers. This includes people that may fall
+            Number of unique people reached at least
+            GenerateReachForecastRequest.min_effective_frequency or
+            GenerateReachForecastRequest.effective_frequency_limit times
+            including co-viewers. This includes people that may fall
             outside the specified Targeting.
+
+            Note that a minimum number of unique people must be reached
+            in order for data to be reported. If the minimum number is
+            not met, the total_coview_reach value will be rounded to 0.
 
             This field is a member of `oneof`_ ``_total_coview_reach``.
         on_target_coview_impressions (int):
@@ -1290,7 +1308,8 @@ class Forecast(proto.Message):
             This field is a member of `oneof`_ ``_total_coview_impressions``.
         conversions (float):
             The number of conversions. This metric is only available for
-            DEMAND_GEN plannable products.
+            DEMAND_GEN_MAX_CONVERSIONS, or for DEMAND_GEN_MAX_CLICKS
+            when PlannedProduct.conversion_rate is set.
 
             See https://support.google.com/google-ads/answer/2375431 for
             more information on conversions.
@@ -1429,15 +1448,15 @@ class PlannedProductForecast(proto.Message):
 
     Attributes:
         on_target_reach (int):
-            Number of unique people reached that exactly matches the
-            Targeting.
+            Number of unique people reached at least once that exactly
+            matches the Targeting.
 
             Note that a minimum number of unique people must be reached
             in order for data to be reported. If the minimum number is
             not met, the on_target_reach value will be rounded to 0.
         total_reach (int):
-            Number of unique people reached. This includes people that
-            may fall outside the specified Targeting.
+            Number of unique people reached at least once. This includes
+            people that may fall outside the specified Targeting.
 
             Note that a minimum number of unique people must be reached
             in order for data to be reported. If the minimum number is
@@ -1459,14 +1478,23 @@ class PlannedProductForecast(proto.Message):
 
             This field is a member of `oneof`_ ``_viewable_impressions``.
         on_target_coview_reach (int):
-            Number of unique people reached that exactly
+            Number of unique people reached at least once that exactly
             matches the Targeting including co-viewers.
+
+            Note that a minimum number of unique people must be reached
+            in order for data to be reported. If the minimum number is
+            not met, the on_target_coview_reach value will be rounded to
+            0.
 
             This field is a member of `oneof`_ ``_on_target_coview_reach``.
         total_coview_reach (int):
-            Number of unique people reached including
-            co-viewers. This includes people that may fall
-            outside the specified Targeting.
+            Number of unique people reached at least once including
+            co-viewers. This includes people that may fall outside the
+            specified Targeting.
+
+            Note that a minimum number of unique people must be reached
+            in order for data to be reported. If the minimum number is
+            not met, the total_coview_reach value will be rounded to 0.
 
             This field is a member of `oneof`_ ``_total_coview_reach``.
         on_target_coview_impressions (int):
@@ -1496,7 +1524,8 @@ class PlannedProductForecast(proto.Message):
             This field is a member of `oneof`_ ``_average_frequency``.
         conversions (float):
             The number of conversions. This metric is only available for
-            DEMAND_GEN plannable products.
+            DEMAND_GEN_MAX_CONVERSIONS, or for DEMAND_GEN_MAX_CLICKS
+            when PlannedProduct.conversion_rate is set.
 
             See https://support.google.com/google-ads/answer/2375431 for
             more information on conversions.
@@ -1652,14 +1681,26 @@ class EffectiveFrequencyBreakdown(proto.Message):
             in order for data to be reported. If the minimum number is
             not met, the total_reach value will be rounded to 0.
         effective_coview_reach (int):
-            The number of users (including co-viewing users) reached for
-            the associated effective_frequency value.
+            Total number of unique people reached at least
+            effective_frequency times including co-viewers. This
+            includes people that may fall outside the specified
+            Targeting.
+
+            Note that a minimum number of unique people must be reached
+            in order for data to be reported. If the minimum number is
+            not met, the effective_coview_reach value will be rounded to
+            0.
 
             This field is a member of `oneof`_ ``_effective_coview_reach``.
         on_target_effective_coview_reach (int):
-            The number of users (including co-viewing users) reached for
-            the associated effective_frequency value within the
-            specified plan demographic.
+            The number of unique people reached at least
+            effective_frequency times that exactly matches the Targeting
+            including co-viewers.
+
+            Note that a minimum number of unique people must be reached
+            in order for data to be reported. If the minimum number is
+            not met, the on_target_effective_coview_reach value will be
+            rounded to 0.
 
             This field is a member of `oneof`_ ``_on_target_effective_coview_reach``.
     """

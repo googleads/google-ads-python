@@ -33,7 +33,23 @@ __protobuf__ = proto.module(
 
 
 class DetailContentSuitabilityPlacementView(proto.Message):
-    r"""A detail content suitability placement view.
+    r"""A view for reviewing content suitability across specific placements
+    where your ads showed, aggregated at the detail level (specific
+    webpage URLs, mobile applications, and YouTube videos).
+
+    This view returns impressions only. Unlike
+    ``detail_placement_view``, it is designed for brand safety and
+    content suitability review and includes both targetable and
+    non-targetable placements where your ads served, such as websites on
+    the Search Partners Network and adjacent organic videos on feed
+    surfaces like YouTube Shorts (where both the preceding and following
+    videos may be reported).
+
+    Offers a more granular breakdown compared to
+    ``group_content_suitability_placement_view``, which aggregates
+    placements at the domain and YouTube channel level. Low-traffic
+    placements that do not meet minimum impression or interaction
+    thresholds may be excluded.
 
     Attributes:
         resource_name (str):
@@ -43,21 +59,32 @@ class DetailContentSuitabilityPlacementView(proto.Message):
 
             ``customers/{customer_id}/detailContentSuitabilityPlacementViews/{placement_fingerprint}``
         display_name (str):
-            Output only. The display name is URL for
-            websites, YouTube video name for YouTube videos,
-            and translated mobile app name for mobile apps.
+            Output only. The human-readable display name of the
+            placement: webpage URL for websites (for example,
+            ``http://www.example.com/page``), video title for YouTube
+            videos (for example, ``My Video Title``), or localized app
+            name for mobile applications (for example, ``Example App``).
         placement (str):
-            Output only. The automatic placement string
-            at detail level, for example. website url,
-            mobile application id, or a YouTube video id.
+            Output only. The detail-level placement identifier: webpage
+            URL for websites (for example,
+            ``http://www.example.com/page``), mobile application ID for
+            mobile apps (for example, ``mobileapp::2-com.example.app``),
+            or YouTube video ID for YouTube videos (for example,
+            ``wtLJPvx7-ys``).
         placement_type (google.ads.googleads.v26.enums.types.PlacementTypeEnum.PlacementType):
-            Output only. Represents the type of the
-            placement, for example, Website, YouTubeVideo
-            and MobileApplication.
+            Output only. The type of the placement, such as ``WEBSITE``,
+            ``YOUTUBE_VIDEO``, or ``MOBILE_APPLICATION``.
         target_url (str):
-            Output only. URL of the placement, for
-            example, website, link to the mobile application
-            in app store, or a YouTube video URL.
+            Output only. URL of the placement. This is a historical
+            reporting field and does not indicate a targeting rule or
+            guarantee that ads will serve on this URL in the future.
+            Examples: webpage URL for websites (for example,
+            ``http://www.example.com/page``), app store link for mobile
+            apps (for example,
+            ``https://play.google.com/store/apps/details?id=com.example.app``
+            or ``https://itunes.apple.com/us/app/id123456789``), or
+            YouTube video URL for YouTube videos (for example,
+            ``youtube.com/video/wtLJPvx7-ys``).
     """
 
     resource_name: str = proto.Field(

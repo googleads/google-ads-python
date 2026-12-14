@@ -480,6 +480,9 @@ from google.ads.googleads.v26.resources.types import (
     parental_status_view as gagr_parental_status_view,
 )
 from google.ads.googleads.v26.resources.types import (
+    partner_match_user_list_view as gagr_partner_match_user_list_view,
+)
+from google.ads.googleads.v26.resources.types import (
     per_store_view as gagr_per_store_view,
 )
 from google.ads.googleads.v26.resources.types import (
@@ -1298,6 +1301,9 @@ class GoogleAdsRow(proto.Message):
         parental_status_view (google.ads.googleads.v26.resources.types.ParentalStatusView):
             The parental status view referenced in the
             query.
+        partner_match_user_list_view (google.ads.googleads.v26.resources.types.PartnerMatchUserListView):
+            The Partner Match user list view referenced
+            in the query.
         per_store_view (google.ads.googleads.v26.resources.types.PerStoreView):
             The per store view referenced in the query.
         performance_max_placement_view (google.ads.googleads.v26.resources.types.PerformanceMaxPlacementView):
@@ -2299,6 +2305,13 @@ class GoogleAdsRow(proto.Message):
             number=45,
             message=gagr_parental_status_view.ParentalStatusView,
         )
+    )
+    partner_match_user_list_view: (
+        gagr_partner_match_user_list_view.PartnerMatchUserListView
+    ) = proto.Field(
+        proto.MESSAGE,
+        number=270,
+        message=gagr_partner_match_user_list_view.PartnerMatchUserListView,
     )
     per_store_view: gagr_per_store_view.PerStoreView = proto.Field(
         proto.MESSAGE,

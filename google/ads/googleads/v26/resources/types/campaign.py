@@ -199,7 +199,7 @@ class Campaign(proto.Message):
         url_custom_parameters (MutableSequence[google.ads.googleads.v26.common.types.CustomParameter]):
             The list of mappings used to substitute custom parameter
             tags in a ``tracking_url_template``, ``final_urls``, or
-            ``mobile_final_urls``.
+            ``final_mobile_urls``.
         local_services_campaign_settings (google.ads.googleads.v26.resources.types.Campaign.LocalServicesCampaignSettings):
             The Local Services Campaign related settings.
         travel_campaign_settings (google.ads.googleads.v26.resources.types.Campaign.TravelCampaignSettings):
@@ -1540,8 +1540,6 @@ class Campaign(proto.Message):
                 types.
             local_services_pmax_campaign_settings (google.ads.googleads.v26.resources.types.Campaign.LocalServicesPmaxCampaignSettings):
                 The Local Services Campaign related settings.
-                Only updates are available for existing Local
-                Services Pmax campaigns.
             local_services_enabled (bool):
                 Immutable. Indicates whether the Performance
                 Max campaign is a Local Services campaign.

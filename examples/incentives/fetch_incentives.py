@@ -22,11 +22,11 @@ import sys
 
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
-from google.ads.googleads.v24.services import (
+from google.ads.googleads.v26.services import (
     FetchIncentiveRequest,
     FetchIncentiveResponse,
 )
-from google.ads.googleads.v24.services.services.incentive_service.client import (
+from google.ads.googleads.v26.services.services.incentive_service.client import (
     IncentiveServiceClient,
 )
 
@@ -55,6 +55,9 @@ def main(
     fetch_incentive_request.email = email_address
     fetch_incentive_request.language_code = language_code
     fetch_incentive_request.country_code = country_code
+    fetch_incentive_request.incentive_type = (
+        client.enums.IncentiveTypeEnum.ACQUISITION
+    )
 
     response: FetchIncentiveResponse = incentive_service.fetch_incentive(
         request=fetch_incentive_request
@@ -105,7 +108,7 @@ if __name__ == "__main__":
 
     # GoogleAdsClient will read the google-ads.yaml configuration file in the
     # home directory if none is specified.
-    googleads_client = GoogleAdsClient.load_from_storage(version="v24")
+    googleads_client = GoogleAdsClient.load_from_storage(version="v26")
 
     try:
         main(

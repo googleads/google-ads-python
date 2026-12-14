@@ -187,6 +187,7 @@ __lazy_modules__ = {
     "google.ads.googleads.v26.types.operating_system_version_constant",
     "google.ads.googleads.v26.types.paid_organic_search_term_view",
     "google.ads.googleads.v26.types.parental_status_view",
+    "google.ads.googleads.v26.types.partner_match_user_list_view",
     "google.ads.googleads.v26.types.payments_account",
     "google.ads.googleads.v26.types.per_store_view",
     "google.ads.googleads.v26.types.performance_max_placement_view",
@@ -494,6 +495,7 @@ from .types.operating_system_version_constant import (
 )
 from .types.paid_organic_search_term_view import PaidOrganicSearchTermView
 from .types.parental_status_view import ParentalStatusView
+from .types.partner_match_user_list_view import PartnerMatchUserListView
 from .types.payments_account import PaymentsAccount
 from .types.per_store_view import PerStoreView
 from .types.performance_max_placement_view import PerformanceMaxPlacementView
@@ -766,6 +768,7 @@ __all__ = (
     "OperatingSystemVersionConstant",
     "PaidOrganicSearchTermView",
     "ParentalStatusView",
+    "PartnerMatchUserListView",
     "PaymentsAccount",
     "PerStoreView",
     "PerformanceMaxPlacementView",

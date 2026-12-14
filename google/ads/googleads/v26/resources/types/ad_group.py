@@ -102,7 +102,7 @@ class AdGroup(proto.Message):
         url_custom_parameters (MutableSequence[google.ads.googleads.v26.common.types.CustomParameter]):
             The list of mappings used to substitute custom parameter
             tags in a ``tracking_url_template``, ``final_urls``, or
-            ``mobile_final_urls``.
+            ``final_mobile_urls``.
         campaign (str):
             Immutable. The campaign to which the ad group
             belongs.

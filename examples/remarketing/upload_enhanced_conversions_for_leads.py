@@ -103,11 +103,12 @@ def main(
     # incorrectly_populated_user_identifier.hashed_phone_number = "...""
 
     raw_record: Dict[str, Union[str, float]] = {
-        # Email address that includes a period (.) before the Gmail domain.
-        "email": "alex.2@example.com",
+        # Email address that includes a period (.) and plus (+) suffix before
+        # the Gmail domain.
+        "email": "alex.2+myalias@gmail.com",
         # Phone number to be converted to E.164 format, with a leading '+' as
         # required.
-        "phone": "+1 800 5550102",
+        "phone": "+1 (800) 555-0102",
         # This example lets you input conversion details as arguments,
         # but in reality you might store this data alongside other user data,
         # so we include it in this sample user record.
@@ -140,7 +141,7 @@ def main(
     # for it.
     if raw_record.get("phone") is not None:
         phone_identifier: UserIdentifier = client.get_type("UserIdentifier")
-        phone_identifier.hashed_phone_number = normalize_and_hash(
+        phone_identifier.hashed_phone_number = normalize_and_hash_phone_number(
             raw_record["phone"]
         )
         # Adds the phone identifier to the conversion adjustment.
@@ -241,28 +242,60 @@ def main(
 def normalize_and_hash_email_address(email_address: str) -> str:
     """Returns the result of normalizing and hashing an email address.
 
-    For this use case, Google Ads requires removal of any '.' characters
-    preceding "gmail.com" or "googlemail.com"
+    For this use case, Google Ads requires removal of any '.' characters or
+    trailing '+' and characters that follow it from the username portion of the
+    email address if the domain is 'gmail.com' or 'googlemail.com'.
 
     Args:
         email_address: An email address to normalize.
 
     Returns:
-        A normalized (lowercase, removed whitespace) and SHA-265 hashed string.
+        A normalized (lowercase, removed whitespace) and SHA-256 hashed string.
     """
-    normalized_email: str = email_address.strip().lower()
-    email_parts: list[str] = normalized_email.split("@")
-
-    # Check that there are at least two segments
-    if len(email_parts) > 1:
-        # Removes any '.' and '+' characters from the portion of the email address
-        # before the domain
-        chars_to_remove = ".+"
-        translation_table = str.maketrans("", "", chars_to_remove)
-        email_parts[0] = email_parts[0].translate(translation_table)
+    # Removes all whitespace (leading, trailing, and intermediate) from the
+    # email address.
+    normalized_email: str = re.sub(r"\s+", "", email_address.lower())
+    email_parts: list[str] = normalized_email.split("@", 1)
+    if len(email_parts) == 2 and email_parts[1] in (
+        "gmail.com",
+        "googlemail.com",
+    ):
+        # Removes any '.' characters from the portion of the email address
+        # before the domain if the domain is gmail.com or googlemail.com.
+        email_parts[0] = email_parts[0].replace(".", "")
+        # Removes any '+' and all characters that follow it from the portion of
+        # the email address before the domain if the domain is gmail.com or
+        # googlemail.com.
+        email_parts[0] = re.sub(r"\+.*", "", email_parts[0])
         normalized_email = "@".join(email_parts)
 
     return normalize_and_hash(normalized_email)
+
+
+def normalize_and_hash_phone_number(phone_number: str) -> str:
+    """Returns the result of normalizing and hashing a phone number.
+
+    For this use case, Google Ads requires phone numbers to be in E.164 format.
+
+    Args:
+        phone_number: A phone number to normalize.
+
+    Returns:
+        A normalized (E.164 format) and SHA-256 hashed string.
+
+    Raises:
+        ValueError: If the phone number is not in E.164 format after
+            normalization.
+    """
+    # Removes non-digit characters and prepends a leading '+' sign.
+    digits_only: str = re.sub(r"[^0-9]", "", phone_number)
+    formatted_phone: str = f"+{digits_only}"
+    if not re.fullmatch(r"^\+[1-9]\d{6,14}$", formatted_phone):
+        raise ValueError(
+            f"Phone number must be in E.164 format: {phone_number}"
+        )
+
+    return normalize_and_hash(formatted_phone)
 
 
 def normalize_and_hash(s: str) -> str:

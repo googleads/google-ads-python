@@ -95,12 +95,29 @@ class TestUploadEnhancedConversionsForWeb(unittest.TestCase):
         self.assertNotEqual(result_first, SHA256_MARYJANE_NO_SPACE)
         self.assertEqual(result_last, SHA256_DE_LA_CRUZ)
 
-    def test_normalize_and_hash_removes_all_whitespace_when_requested(self):
-        result = upload_enhanced_conversions_for_web.normalize_and_hash(
-            " +1 800\t5550102\n", remove_all_whitespace=True
+    def test_normalize_and_hash_phone_number_normalizes_to_e164(self):
+        formatted = upload_enhanced_conversions_for_web.normalize_and_hash_phone_number(
+            "+1 800-555-0102"
+        )
+        whitespace = upload_enhanced_conversions_for_web.normalize_and_hash_phone_number(
+            " +1 (800)\t5550102\n"
         )
 
-        self.assertEqual(result, SHA256_PHONE_E164)
+        self.assertEqual(formatted, SHA256_PHONE_E164)
+        self.assertEqual(whitespace, SHA256_PHONE_E164)
+
+    def test_normalize_and_hash_phone_number_raises_on_invalid_e164(self):
+        for invalid_phone in (
+            "0123456789",
+            "123",
+            "+1234567890123456",
+            "abc",
+        ):
+            with self.subTest(phone=invalid_phone):
+                with self.assertRaises(ValueError):
+                    upload_enhanced_conversions_for_web.normalize_and_hash_phone_number(
+                        invalid_phone
+                    )
 
     def test_normalize_and_hash_email_strips_dots_and_plus_for_gmail_domains(
         self,
@@ -159,11 +176,15 @@ class TestUploadEnhancedConversionsForWeb(unittest.TestCase):
         self.assertEqual(no_at_hash, SHA256_NO_AT)
 
     @mock.patch(
+        "examples.remarketing.upload_enhanced_conversions_for_web.normalize_and_hash_phone_number",
+        wraps=upload_enhanced_conversions_for_web.normalize_and_hash_phone_number,
+    )
+    @mock.patch(
         "examples.remarketing.upload_enhanced_conversions_for_web.normalize_and_hash",
         wraps=upload_enhanced_conversions_for_web.normalize_and_hash,
     )
     def test_main_uploads_enhancement_and_preserves_name_whitespace_mode(
-        self, spy_normalize_and_hash
+        self, spy_normalize_and_hash, spy_normalize_and_hash_phone
     ):
         mock_conversion_action_service = mock.MagicMock()
         mock_conversion_action_service.conversion_action_path.return_value = (
@@ -231,9 +252,7 @@ class TestUploadEnhancedConversionsForWeb(unittest.TestCase):
         self.assertEqual(address_id.address_info.country_code, "US")
         self.assertEqual(address_id.address_info.postal_code, "94045")
 
-        spy_normalize_and_hash.assert_any_call(
-            "+1 800 5550102", remove_all_whitespace=True
-        )
+        spy_normalize_and_hash_phone.assert_called_once_with("+1 800-555-0102")
         spy_normalize_and_hash.assert_any_call("Alex")
         spy_normalize_and_hash.assert_any_call("Quinn")
 

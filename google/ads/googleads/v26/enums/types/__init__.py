@@ -667,6 +667,9 @@ from .lift_measurement_flight_status import (
 from .lift_metric_type import (
     LiftMetricTypeEnum,
 )
+from .lift_outcome import (
+    LiftOutcomeEnum,
+)
 from .linked_account_type import (
     LinkedAccountTypeEnum,
 )
@@ -1466,6 +1469,7 @@ __all__ = (
     "LegacyAppInstallAdAppStoreEnum",
     "LiftMeasurementFlightStatusEnum",
     "LiftMetricTypeEnum",
+    "LiftOutcomeEnum",
     "LinkedAccountTypeEnum",
     "LinkedProductTypeEnum",
     "ListingGroupFilterCustomAttributeIndexEnum",

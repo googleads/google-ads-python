@@ -77,7 +77,7 @@ class TestUploadEnhancedConversionsForLeads(unittest.TestCase):
         client.get_service = mock.MagicMock(side_effect=get_service_side_effect)
         return client
 
-    def test_normalize_and_hash_preserves_internal_spaces_by_default(self):
+    def test_normalize_and_hash_preserves_internal_spaces(self):
         result_first = upload_enhanced_conversions_for_leads.normalize_and_hash(
             "  Mary Jane  "
         )
@@ -89,12 +89,29 @@ class TestUploadEnhancedConversionsForLeads(unittest.TestCase):
         self.assertNotEqual(result_first, SHA256_MARYJANE_NO_SPACE)
         self.assertEqual(result_last, SHA256_DE_LA_CRUZ)
 
-    def test_normalize_and_hash_removes_all_whitespace_when_requested(self):
-        result = upload_enhanced_conversions_for_leads.normalize_and_hash(
-            " +1 800\t5550102\n", remove_all_whitespace=True
+    def test_normalize_and_hash_phone_number_normalizes_to_e164(self):
+        formatted = upload_enhanced_conversions_for_leads.normalize_and_hash_phone_number(
+            "+1 (800) 555-0102"
+        )
+        whitespace = upload_enhanced_conversions_for_leads.normalize_and_hash_phone_number(
+            " +1 800\t5550102\n"
         )
 
-        self.assertEqual(result, SHA256_PHONE_E164)
+        self.assertEqual(formatted, SHA256_PHONE_E164)
+        self.assertEqual(whitespace, SHA256_PHONE_E164)
+
+    def test_normalize_and_hash_phone_number_raises_on_invalid_e164(self):
+        for invalid_phone in (
+            "0123456789",
+            "123",
+            "+1234567890123456",
+            "abc",
+        ):
+            with self.subTest(phone=invalid_phone):
+                with self.assertRaises(ValueError):
+                    upload_enhanced_conversions_for_leads.normalize_and_hash_phone_number(
+                        invalid_phone
+                    )
 
     def test_normalize_and_hash_email_strips_dots_and_plus_for_gmail_domains(
         self,

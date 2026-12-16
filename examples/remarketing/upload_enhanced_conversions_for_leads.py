@@ -99,8 +99,8 @@ def main(
     # a UserIdentifier with ONLY a hashed_phone_number:
     #
     # incorrectly_populated_user_identifier = client.get_type("UserIdentifier")
-    # incorrectly_populated_user_identifier.hashed_email = "...""
-    # incorrectly_populated_user_identifier.hashed_phone_number = "...""
+    # incorrectly_populated_user_identifier.hashed_email = "..."
+    # incorrectly_populated_user_identifier.hashed_phone_number = "..."
 
     raw_record: Dict[str, Union[str, float]] = {
         # Email address that includes a period (.) and plus (+) suffix before
@@ -144,7 +144,7 @@ def main(
         phone_identifier.hashed_phone_number = normalize_and_hash_phone_number(
             raw_record["phone"]
         )
-        # Adds the phone identifier to the conversion adjustment.
+        # Adds the phone identifier to the conversion.
         click_conversion.user_identifiers.append(phone_identifier)
         # [END add_user_identifiers]
 
@@ -223,7 +223,7 @@ def main(
     # Prints any partial errors returned.
     # To review the overall health of your recent uploads, see:
     # https://developers.google.com/google-ads/api/docs/conversions/upload-summaries
-    if response.partial_failure_error:
+    if response.partial_failure_error.code != 0:
         print(
             "Partial error encountered: "
             f"{response.partial_failure_error.message}"
@@ -322,8 +322,8 @@ if __name__ == "__main__":
     )
 
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Imports offline call conversion values for calls related "
-        "to your ads."
+        description="Uploads an enhanced conversion for leads by uploading a "
+        "ClickConversion."
     )
     # The following argument(s) should be provided to run the example.
     parser.add_argument(
@@ -431,7 +431,7 @@ if __name__ == "__main__":
         )
     except GoogleAdsException as ex:
         print(
-            f"Request with ID '{ex.request_id}'' failed with status "
+            f"Request with ID '{ex.request_id}' failed with status "
             f"'{ex.error.code().name}' and includes the following errors:"
         )
         for error in ex.failure.errors:

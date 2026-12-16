@@ -61,8 +61,8 @@ def main(
     # a UserIdentifier with ONLY a hashed_phone_number:
     #
     # incorrectly_populated_user_identifier = client.get_type("UserIdentifier")
-    # incorrectly_populated_user_identifier.hashed_email = "...""
-    # incorrectly_populated_user_identifier.hashed_phone_number = "...""
+    # incorrectly_populated_user_identifier.hashed_email = "..."
+    # incorrectly_populated_user_identifier.hashed_phone_number = "..."
 
     raw_record = {
         # Email address that includes a period (.) and plus (+) suffix before
@@ -130,7 +130,7 @@ def main(
         ]
         if len(missing_keys) > 0:
             print(
-                "Skipping addition of mailing address information because the"
+                "Skipping addition of mailing address information because the "
                 f"following required keys are missing: {missing_keys}"
             )
         else:
@@ -201,7 +201,7 @@ def main(
     # Prints any partial errors returned.
     # To review the overall health of your recent uploads, see:
     # https://developers.google.com/google-ads/api/docs/conversions/upload-summaries
-    if response.partial_failure_error:
+    if response.partial_failure_error.code != 0:
         print(
             "Partial error encountered: "
             f"{response.partial_failure_error.message}"
@@ -211,7 +211,7 @@ def main(
         result = response.results[0]
         print(
             f"Uploaded conversion adjustment of {result.conversion_action} for "
-            f"order ID {result,order_id}."
+            f"order ID {result.order_id}."
         )
 
 
@@ -293,8 +293,8 @@ def normalize_and_hash(s):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Imports offline call conversion values for calls related "
-        "to your ads."
+        description="Enhances a web conversion by uploading a "
+        "ConversionAdjustment."
     )
     # The following argument(s) should be provided to run the example.
     parser.add_argument(
@@ -351,7 +351,7 @@ if __name__ == "__main__":
         )
     except GoogleAdsException as ex:
         print(
-            f"Request with ID '{ex.request_id}'' failed with status "
+            f"Request with ID '{ex.request_id}' failed with status "
             f"'{ex.error.code().name}' and includes the following errors:"
         )
         for error in ex.failure.errors:

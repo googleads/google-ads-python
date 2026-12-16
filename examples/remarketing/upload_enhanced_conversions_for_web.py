@@ -201,7 +201,7 @@ def main(
     # Prints any partial errors returned.
     # To review the overall health of your recent uploads, see:
     # https://developers.google.com/google-ads/api/docs/conversions/upload-summaries
-    if response.partial_failure_error:
+    if response.partial_failure_error.code != 0:
         print(
             "Partial error encountered: "
             f"{response.partial_failure_error.message}"

@@ -21,6 +21,8 @@ from unittest import mock
 from unittest import TestCase, IsolatedAsyncioTestCase
 from types import SimpleNamespace
 
+import grpc
+
 from google.ads.googleads import client as Client
 from google.ads.googleads.interceptors import LoggingInterceptor
 from google.ads.googleads.interceptors.helpers import (
@@ -968,9 +970,6 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
     _MOCK_TRANSPORT_ERROR_MESSAGE = "Received RST_STREAM with error code 2"
     _MOCK_DEBUG_ERROR_STRING = '{"description":"Error received from peer"}'
     _MOCK_RESPONSE_MSG = google_ads_service.SearchGoogleAdsResponse()
-    _MOCK_EXCEPTION = mock.Mock()
-    _MOCK_ERROR = mock.Mock()
-    _MOCK_FAILURE = mock.Mock()
 
     def _create_test_interceptor(
         self, logger=mock.Mock(), version=None, endpoint=_MOCK_ENDPOINT
@@ -993,23 +992,6 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
         mock_request.customer_id = self._MOCK_CUSTOMER_ID
         return mock_request
 
-    def _get_trailing_metadata_fn(self):
-        def mock_trailing_metadata_fn():
-            return self._MOCK_TRAILING_METADATA
-
-        return mock_trailing_metadata_fn
-
-    def _get_mock_exception(self):
-        exception = self._MOCK_EXCEPTION
-        error = self._MOCK_ERROR
-        error.message = self._MOCK_ERROR_MESSAGE
-        exception.request_id = self._MOCK_REQUEST_ID
-        exception.failure = self._MOCK_FAILURE
-        exception.failure.errors = [error]
-        exception.error = self._MOCK_ERROR
-        exception.error.trailing_metadata = self._get_trailing_metadata_fn()
-        return exception
-
     def _get_mock_response(self, failed=False, streaming=False):
         mock_response = AwaitableMagicMock()
 
@@ -1018,27 +1000,32 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
 
         mock_response.trailing_metadata = mock_trailing_metadata
 
-        if failed:
-
-            def mock_exception_fn():
-                return self._get_mock_exception()
-
-            mock_response.exception = mock_exception_fn
-            mock_response.code = lambda: self._get_mock_exception()
-        else:
-            del mock_response.exception
-
-            async def mock_code():
-                return 0
-
-            mock_response.code = mock_code
+        del mock_response.exception
+        status = (
+            grpc.StatusCode.RESOURCE_EXHAUSTED if failed else grpc.StatusCode.OK
+        )
+        mock_response.code = mock.AsyncMock(return_value=status)
+        mock_response.details = mock.AsyncMock(
+            return_value=self._MOCK_ERROR_MESSAGE
+        )
+        mock_response.initial_metadata = mock.AsyncMock(return_value=())
 
         async def get_result():
             if streaming:
                 return self._MOCK_STREAM
             return self._MOCK_RESPONSE_MSG
 
-        mock_response._await_impl = get_result
+        if failed:
+            mock_response._await_impl = mock.AsyncMock(
+                side_effect=grpc.aio.AioRpcError(
+                    status,
+                    (),
+                    self._MOCK_TRAILING_METADATA,
+                    details=self._MOCK_ERROR_MESSAGE,
+                )
+            )
+        else:
+            mock_response._await_impl = get_result
 
         if streaming:
             mock_response.read = mock.AsyncMock(return_value=self._MOCK_STREAM)
@@ -1226,6 +1213,7 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
 
             mock_trailing_metadata = await mock_response.trailing_metadata()
 
+            mock_response._await_impl.assert_not_awaited()
             mock_logger.warning.assert_called_once_with(
                 interceptor._SUMMARY_LOG_LINE.format(
                     self._MOCK_CUSTOMER_ID,
@@ -1251,7 +1239,7 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
                     initial_metadata,
                     mock_request,
                     trailing_metadata,
-                    str(mock_response.exception().failure),
+                    str(mock_response._await_impl.side_effect),
                 )
             )
 
@@ -1277,6 +1265,7 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
 
             mock_trailing_metadata = await mock_response.trailing_metadata()
 
+            mock_response._await_impl.assert_not_awaited()
             mock_logger.warning.assert_called_once_with(
                 interceptor._SUMMARY_LOG_LINE.format(
                     self._MOCK_CUSTOMER_ID,
@@ -1302,6 +1291,6 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
                     initial_metadata,
                     mock_request,
                     trailing_metadata,
-                    str(mock_response.exception().failure),
+                    str(mock_response._await_impl.side_effect),
                 )
             )

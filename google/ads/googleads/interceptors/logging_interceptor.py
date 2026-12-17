@@ -461,37 +461,16 @@ class _AsyncLoggingInterceptor(
             request, self._SENSITIVE_INFO_MASK
         )
 
-        # Check for exception
-        # response is a Call object (future).
-        # We can check if it has exception.
-        # But for async call, we might need to use done() and exception()?
-        # Since this is called in on_done, it is done.
-
-        try:
-            if hasattr(response, "exception"):
-                exception = response.code()
-            else:
-                await response.code()
-                exception = None
-        except Exception as ex:
-             exception = ex
-
-        if exception:
-            # We need to adapt exception logging for async exception?
-            # _parse_exception_to_str expects grpc.Call (sync).
-            # It accesses exception.failure or exception.debug_error_string().
-            # grpc.aio.RpcError has debug_error_string().
-            # It might have failure if it's GoogleAdsException?
-            # But ExceptionInterceptor wraps it.
-            # If ExceptionInterceptor ran BEFORE this, the exception might be GoogleAdsException.
-            # If we chain interceptors correctly.
-
-            # We need to construct a dummy object that looks like sync response for log_failed_request?
-            # Or just update log_failed_request to handle it.
-            # But log_failed_request calls _get_error_from_response(response).
-            # I'll just pass the exception as response? No.
-
-            # I'll implement a helper to log failed request from exception.
+        # Awaiting a failed unary call raises again in the logging task.
+        # Stream results must be left for the caller to consume.
+        status = await response.code()
+        if status != grpc.StatusCode.OK:
+            exception = grpc.aio.AioRpcError(
+                status,
+                await response.initial_metadata(),
+                trailing_metadata,
+                details=await response.details(),
+            )
             self.log_failed_request_async(
                 method,
                 customer_id,
@@ -499,8 +478,8 @@ class _AsyncLoggingInterceptor(
                 request_id,
                 request,
                 trailing_metadata_json,
-                response, # Pass the call object
-                exception
+                response,
+                exception,
             )
         else:
             result = None
@@ -568,9 +547,9 @@ class _AsyncLoggingInterceptor(
         except AttributeError:
             try:
                 if hasattr(exception, "debug_error_string"):
-                     return self.format_json_object(
-                        json.loads(exception.debug_error_string())
-                    )
+                    debug_error = exception.debug_error_string()
+                    if debug_error:
+                        return self.format_json_object(json.loads(debug_error))
                 return str(exception)
             except (AttributeError, ValueError):
                 return "{}"

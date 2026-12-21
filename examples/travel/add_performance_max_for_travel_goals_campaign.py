@@ -26,6 +26,8 @@ Prerequisites:
 - You must have at least one conversion action in the account. For more about
   conversion actions, see
   https://developers.google.com/google-ads/api/docs/conversions/overview#conversion_actions.
+- You must have a Hotel Center account linked to your Google Ads account so an
+  enabled HOTEL_PROPERTY asset set is provisioned automatically.
 
 Notes:
 - This example uses the default customer conversion goals. For an example of
@@ -37,7 +39,7 @@ Notes:
 
 import argparse
 import sys
-from typing import Dict, List
+from typing import Dict, Iterator, List
 
 
 from examples.utils.example_helpers import (
@@ -63,23 +65,15 @@ from google.ads.googleads.v24.services.services.google_ads_service import (
     GoogleAdsServiceClient,
 )
 from google.ads.googleads.v24.services.types.google_ads_service import (
+    GoogleAdsRow,
     MutateGoogleAdsResponse,
     MutateOperation,
-)
-from google.ads.googleads.v24.services.types.google_ads_service import (
     MutateOperationResponse,
+    SearchGoogleAdsStreamResponse,
 )
 
-from google.ads.googleads.v24.resources.types.asset_set import AssetSet
 from google.ads.googleads.v24.resources.types.asset_set_asset import (
     AssetSetAsset,
-)
-from google.ads.googleads.v24.services.services.asset_set_service import (
-    AssetSetServiceClient,
-)
-from google.ads.googleads.v24.services.types.asset_set_service import (
-    AssetSetOperation,
-    MutateAssetSetsResponse,
 )
 from google.ads.googleads.v24.services.services.travel_asset_suggestion_service import (
     TravelAssetSuggestionServiceClient,
@@ -172,18 +166,18 @@ def main(client: GoogleAdsClient, customer_id: str, place_id: str) -> None:
         hotel_asset_suggestion,
     )
 
-    # Creates a hotel property asset set, which will be used later to link with
-    # a newly created campaign.
-    hotel_property_asset_set_resource_name: str = create_hotel_asset_set(
+    # Retrieves an existing Hotel Center-linked hotel property asset set, which
+    # will be used later to link with a newly created campaign.
+    hotel_property_asset_set_resource_name: str = get_hotel_asset_set(
         client, customer_id
     )
 
-    # Creates a hotel property asset and links it with the previously created
-    # hotel property asset set. This asset will also be linked to an asset group
+    # Creates a hotel property asset and links it with the retrieved hotel
+    # property asset set. This asset will also be linked to an asset group
     # in the later steps. In a real-world scenario, you'd need to create assets
     # for each of your hotel properties. We use one hotel property here for
-    # simplicity. Both asset and asset set need to be created before creating a
-    # campaign, so we cannot bundle them with other mutate operations below.
+    # simplicity. The hotel asset must be created before creating a campaign,
+    # so we cannot bundle it with other mutate operations below.
     hotel_property_asset_resource_name: str = create_hotel_asset(
         client, customer_id, place_id, hotel_property_asset_set_resource_name
     )
@@ -362,36 +356,59 @@ def create_multiple_text_assets(
     ]
 
 
-# [START create_hotel_asset_set]
-def create_hotel_asset_set(client: GoogleAdsClient, customer_id: str) -> str:
-    """Creates a hotel property asset set.
+# [START get_hotel_asset_set]
+def get_hotel_asset_set(client: GoogleAdsClient, customer_id: str) -> str:
+    """Retrieves a Hotel Center-linked hotel property asset set.
+
+    HOTEL_PROPERTY asset sets are automatically provisioned when you link a
+    Hotel Center account to Google Ads; external callers cannot create them via
+    AssetSetService.MutateAssetSets.
 
     Args:
         client: an initialized GoogleAdsClient instance.
         customer_id: a client customer ID.
 
     Returns:
-        the created hotel property asset set's resource name.
+        the resource name of an enabled, Hotel Center-linked HOTEL_PROPERTY
+        asset set.
+
+    Raises:
+        ValueError: if no enabled HOTEL_PROPERTY asset set linked to a Hotel
+            Center account is found.
     """
-    # Creates an asset set operation for a hotel property asset set.
-    operation: AssetSetOperation = client.get_type("AssetSetOperation")
-    # Creates a hotel property asset set.
-    asset_set: AssetSet = operation.create
-    asset_set.name = f"My hotel property asset set #{get_printable_datetime()}"
-    asset_set.type_ = client.enums.AssetSetTypeEnum.HOTEL_PROPERTY
-
-    # Issues a mutate request to add a hotel asset set.
-    asset_set_service: AssetSetServiceClient = client.get_service(
-        "AssetSetService"
+    googleads_service: GoogleAdsServiceClient = client.get_service(
+        "GoogleAdsService"
     )
-    response: MutateAssetSetsResponse = asset_set_service.mutate_asset_sets(
-        customer_id=customer_id, operations=[operation]
-    )
-    resource_name: str = response.results[0].resource_name
-    print(f"Created an asset set with resource name: '{resource_name}'")
+    query: str = """
+        SELECT
+          asset_set.resource_name,
+          asset_set.hotel_property_data.hotel_center_id
+        FROM asset_set
+        WHERE
+          asset_set.type = 'HOTEL_PROPERTY'
+          AND asset_set.status = 'ENABLED'"""
 
-    return resource_name
-    # [END create_hotel_asset_set]
+    stream: Iterator[SearchGoogleAdsStreamResponse] = (
+        googleads_service.search_stream(customer_id=customer_id, query=query)
+    )
+    for batch in stream:
+        rows: List[GoogleAdsRow] = batch.results
+        for row in rows:
+            if row.asset_set.hotel_property_data.hotel_center_id > 0:
+                resource_name: str = row.asset_set.resource_name
+                print(
+                    "Found a Hotel Center-linked hotel property asset set with "
+                    f"resource name: '{resource_name}'"
+                )
+                return resource_name
+
+    raise ValueError(
+        "No enabled HOTEL_PROPERTY asset set linked to a Hotel Center account "
+        f"was found for customer ID '{customer_id}'. Link a Hotel Center "
+        "account to Google Ads before creating a Performance Max for travel "
+        "goals campaign."
+    )
+    # [END get_hotel_asset_set]
 
 
 # [START create_hotel_asset]

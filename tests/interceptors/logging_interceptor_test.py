@@ -992,23 +992,29 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
         mock_request.customer_id = self._MOCK_CUSTOMER_ID
         return mock_request
 
-    def _get_mock_response(self, failed=False, streaming=False):
+    def _get_mock_response(
+        self, status=grpc.StatusCode.OK, streaming=False, failure=None
+    ):
         mock_response = AwaitableMagicMock()
-
-        async def mock_trailing_metadata():
-            return self._MOCK_TRAILING_METADATA
-
-        mock_response.trailing_metadata = mock_trailing_metadata
-
         del mock_response.exception
-        status = (
-            grpc.StatusCode.RESOURCE_EXHAUSTED if failed else grpc.StatusCode.OK
+        del mock_response.debug_error_string
+        failed = status != grpc.StatusCode.OK
+        trailing_metadata = grpc.aio.Metadata(*self._MOCK_TRAILING_METADATA)
+        if failure is not None:
+            trailing_metadata.add(
+                f"{module_prefix}.errors.googleadsfailure-bin",
+                type(failure).serialize(failure),
+            )
+        mock_response.trailing_metadata = mock.AsyncMock(
+            return_value=trailing_metadata
         )
         mock_response.code = mock.AsyncMock(return_value=status)
         mock_response.details = mock.AsyncMock(
-            return_value=self._MOCK_ERROR_MESSAGE
+            return_value=self._MOCK_ERROR_MESSAGE if failed else ""
         )
-        mock_response.initial_metadata = mock.AsyncMock(return_value=())
+        mock_response.initial_metadata = mock.AsyncMock(
+            return_value=grpc.aio.Metadata()
+        )
 
         async def get_result():
             if streaming:
@@ -1019,8 +1025,8 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
             mock_response._await_impl = mock.AsyncMock(
                 side_effect=grpc.aio.AioRpcError(
                     status,
-                    (),
-                    self._MOCK_TRAILING_METADATA,
+                    grpc.aio.Metadata(),
+                    trailing_metadata,
                     details=self._MOCK_ERROR_MESSAGE,
                 )
             )
@@ -1041,9 +1047,9 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
 
         return mock_response
 
-    def _get_mock_continuation_fn(self, fail=False):
+    def _get_mock_continuation_fn(self, status=grpc.StatusCode.OK):
         async def mock_continuation_fn(*args):
-            mock_response = self._get_mock_response(fail)
+            mock_response = self._get_mock_response(status)
             return mock_response
 
         return mock_continuation_fn
@@ -1197,7 +1203,9 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
 
     async def test_intercept_unary_unary_failed_request(self):
         mock_client_call_details = self._get_mock_client_call_details()
-        mock_continuation_fn = self._get_mock_continuation_fn(fail=True)
+        mock_continuation_fn = self._get_mock_continuation_fn(
+            grpc.StatusCode.RESOURCE_EXHAUSTED
+        )
         mock_request = self._get_mock_request()
 
         with (
@@ -1244,7 +1252,9 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
             )
 
     async def test_intercept_unary_stream_failed_request(self):
-        mock_response = self._get_mock_response(failed=True, streaming=True)
+        mock_response = self._get_mock_response(
+            grpc.StatusCode.RESOURCE_EXHAUSTED, streaming=True
+        )
 
         mock_client_call_details = self._get_mock_client_call_details()
         mock_request = self._get_mock_request()
@@ -1266,6 +1276,7 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
             mock_trailing_metadata = await mock_response.trailing_metadata()
 
             mock_response._await_impl.assert_not_awaited()
+            mock_response.read.assert_not_awaited()
             mock_logger.warning.assert_called_once_with(
                 interceptor._SUMMARY_LOG_LINE.format(
                     self._MOCK_CUSTOMER_ID,
@@ -1294,3 +1305,99 @@ class AsyncLoggingInterceptorTest(IsolatedAsyncioTestCase):
                     str(mock_response._await_impl.side_effect),
                 )
             )
+
+    async def _log_failed_response(self, response):
+        logger = mock.Mock()
+        interceptor = self._create_test_interceptor(logger=logger)
+        await interceptor._log_request_async(
+            self._get_mock_client_call_details(),
+            self._get_mock_request(),
+            response,
+        )
+        return logger
+
+    async def test_log_google_ads_failure(self):
+        errors = import_module(f"{module_prefix}.errors.types.errors")
+        failure = errors.GoogleAdsFailure(
+            errors=[errors.GoogleAdsError(message="Invalid customer ID")]
+        )
+        response = self._get_mock_response(
+            status=grpc.StatusCode.INVALID_ARGUMENT, failure=failure
+        )
+
+        logger = await self._log_failed_response(response)
+
+        response._await_impl.assert_not_awaited()
+        self.assertIn("Invalid customer ID", logger.warning.call_args.args[0])
+        self.assertIn(self._MOCK_REQUEST_ID, logger.warning.call_args.args[0])
+        self.assertIn(f"Fault: {failure}", logger.info.call_args.args[0])
+
+    async def test_log_failure_without_errors(self):
+        errors = import_module(f"{module_prefix}.errors.types.errors")
+        failure = errors.GoogleAdsFailure(request_id=self._MOCK_REQUEST_ID)
+        response = self._get_mock_response(
+            status=grpc.StatusCode.INVALID_ARGUMENT, failure=failure
+        )
+
+        logger = await self._log_failed_response(response)
+
+        self.assertIn(f"Fault: {failure}", logger.info.call_args.args[0])
+        self.assertIn(
+            self._MOCK_ERROR_MESSAGE, logger.warning.call_args.args[0]
+        )
+
+    async def test_log_retryable_error_with_failure_metadata(self):
+        errors = import_module(f"{module_prefix}.errors.types.errors")
+        failure = errors.GoogleAdsFailure(
+            errors=[errors.GoogleAdsError(message="Not the gRPC details")]
+        )
+        response = self._get_mock_response(
+            status=grpc.StatusCode.INTERNAL, failure=failure
+        )
+
+        logger = await self._log_failed_response(response)
+
+        self.assertIn(
+            self._MOCK_ERROR_MESSAGE, logger.warning.call_args.args[0]
+        )
+        self.assertIn("StatusCode.INTERNAL", logger.info.call_args.args[0])
+
+    async def test_log_transport_debug_string(self):
+        for debug_string in (
+            "",
+            self._MOCK_DEBUG_ERROR_STRING,
+            "UNAUTHENTICATED: invalid credentials",
+        ):
+            with self.subTest(debug_string=debug_string):
+                logger = mock.Mock()
+                interceptor = self._create_test_interceptor(logger=logger)
+                response = self._get_mock_response(
+                    status=grpc.StatusCode.UNAUTHENTICATED
+                )
+                response.debug_error_string = mock.AsyncMock(
+                    return_value=debug_string
+                )
+
+                await interceptor._log_request_async(
+                    self._get_mock_client_call_details(),
+                    self._get_mock_request(),
+                    response,
+                )
+
+                if debug_string == self._MOCK_DEBUG_ERROR_STRING:
+                    expected = interceptor.format_json_object(
+                        json.loads(debug_string)
+                    )
+                else:
+                    expected = str(
+                        grpc.aio.AioRpcError(
+                            grpc.StatusCode.UNAUTHENTICATED,
+                            grpc.aio.Metadata(),
+                            grpc.aio.Metadata(*self._MOCK_TRAILING_METADATA),
+                            details=self._MOCK_ERROR_MESSAGE,
+                            debug_error_string=debug_string,
+                        )
+                    )
+                self.assertIn(
+                    f"Fault: {expected}", logger.info.call_args.args[0]
+                )

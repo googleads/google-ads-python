@@ -250,6 +250,26 @@ class Interceptor:
             return response_exception
         raise response.exception()
 
+    async def _get_error_from_async_response(
+        self,
+        response: grpc.aio.Call,
+        exception: grpc.RpcError,
+        status_code: grpc.StatusCode,
+        trailing_metadata: Optional[MetadataType] = None,
+    ) -> Exception:
+        """Decode API errors for both async logging and error handling."""
+        if status_code in _RETRY_STATUS_CODES:
+            return exception
+
+        if trailing_metadata is None:
+            trailing_metadata = await response.trailing_metadata()
+        failure = self._get_google_ads_failure(trailing_metadata)
+        if not failure:
+            return exception
+
+        request_id = self.get_request_id_from_metadata(trailing_metadata)
+        return GoogleAdsException(exception, response, failure, request_id)
+
     def _get_google_ads_failure(self, trailing_metadata: MetadataType) -> Optional[Message]:
         """Gets the Google Ads failure details if they exist.
 

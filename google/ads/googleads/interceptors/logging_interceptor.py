@@ -465,11 +465,17 @@ class _AsyncLoggingInterceptor(
         # Stream results must be left for the caller to consume.
         status = await response.code()
         if status != grpc.StatusCode.OK:
+            # Only concrete gRPC calls expose the debug string.
+            debug_error = getattr(response, "debug_error_string", None)
             exception = grpc.aio.AioRpcError(
                 status,
                 await response.initial_metadata(),
                 trailing_metadata,
                 details=await response.details(),
+                debug_error_string=await debug_error() if debug_error else None,
+            )
+            exception = await self._get_error_from_async_response(
+                response, exception, status, trailing_metadata
             )
             self.log_failed_request_async(
                 method,
@@ -508,13 +514,6 @@ class _AsyncLoggingInterceptor(
         response: grpc.aio.Call,
         exception: Exception,
     ) -> None:
-        # Adapted from log_failed_request
-        # We need to handle exception object.
-
-        # _get_error_from_response expects response object.
-        # But here we have exception.
-        # We can just use the exception directly.
-
         exception_str: str = self._parse_exception_to_str_async(exception)
         fault_message: str = self._get_fault_message_async(exception)
 
@@ -542,26 +541,24 @@ class _AsyncLoggingInterceptor(
         )
 
     def _parse_exception_to_str_async(self, exception: Exception) -> str:
-        try:
+        if hasattr(exception, "failure"):
             return str(exception.failure)
-        except AttributeError:
-            try:
-                if hasattr(exception, "debug_error_string"):
-                    debug_error = exception.debug_error_string()
-                    if debug_error:
-                        return self.format_json_object(json.loads(debug_error))
-                return str(exception)
-            except (AttributeError, ValueError):
-                return "{}"
+        if hasattr(exception, "debug_error_string"):
+            debug_error = exception.debug_error_string()
+            if debug_error:
+                try:
+                    parsed = json.loads(debug_error)
+                except ValueError:
+                    return str(exception)
+                return self.format_json_object(parsed)
+        return str(exception)
 
     def _get_fault_message_async(self, exception: Exception) -> Optional[str]:
-        try:
-            return exception.failure.errors[0].message
-        except AttributeError:
-            try:
-                return exception.details()
-            except AttributeError:
-                return None
+        if hasattr(exception, "failure"):
+            if exception.failure.errors:
+                return exception.failure.errors[0].message
+            exception = exception.error
+        return exception.details() if hasattr(exception, "details") else None
 
     def log_successful_request_async(
         self,

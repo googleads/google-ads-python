@@ -19,9 +19,20 @@ This example creates and updates account-level customer lifecycle goals
 GoalService, and attaches campaign-level configurations using
 CampaignGoalConfigService.
 
-Note: If your account uses cross-account conversion tracking, configure
-account-level Goal resources in the conversion manager account while keeping
-CampaignGoalConfig resources in the client advertising account.
+Prerequisites:
+  - An account can have at most one Goal per lifecycle goal type, and
+    GoalService does not support removing goals. Re-running creation on an
+    account that already has a goal of that type fails with
+    GoalError.*_GOAL_ALREADY_EXISTS; query existing goals with GoogleAdsService
+    and update them instead.
+  - Pass a Performance Max or Shopping campaign ID when enabling
+    --configure_retention_goal or --configure_loyalty_goal. Loyalty member
+    benefits in PLAs are not supported on Search campaigns, and Customer
+    Retention requires Customer Match user list eligibility.
+  - If your account uses cross-account conversion tracking, configure
+    account-level Goal resources in the conversion manager account while
+    keeping CampaignGoalConfig resources in the client advertising account.
+    This example targets a single --customer_id for both services.
 """
 
 import argparse
@@ -29,6 +40,7 @@ import sys
 
 from google.api_core import protobuf_helpers
 
+from google.ads.googleads import util
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 from google.ads.googleads.v26.resources.types.campaign_goal_config import (
@@ -40,9 +52,6 @@ from google.ads.googleads.v26.services.services.campaign_goal_config_service imp
 )
 from google.ads.googleads.v26.services.services.goal_service import (
     GoalServiceClient,
-)
-from google.ads.googleads.v26.services.services.google_ads_service import (
-    GoogleAdsServiceClient,
 )
 from google.ads.googleads.v26.services.types.campaign_goal_config_service import (
     CampaignGoalConfigOperation,
@@ -65,20 +74,23 @@ def main(
 
     Args:
         client: An initialized GoogleAdsClient instance.
-        customer_id: A client customer ID.
+        customer_id: A client customer ID (without hyphens).
         campaign_id: A campaign ID to attach the lifecycle goal config to.
         configure_retention_goal: Whether to also configure a Customer Retention
             goal and campaign config.
         configure_loyalty_goal: Whether to also configure a Loyalty Retention
             goal and campaign config.
     """
-    googleads_service: GoogleAdsServiceClient = client.get_service(
-        "GoogleAdsService"
-    )
-    campaign_resource_name: str = googleads_service.campaign_path(
+    campaign_resource_name: str = CampaignGoalConfigServiceClient.campaign_path(
         customer_id, campaign_id
     )
 
+    # Note: Each helper below fetches its service client and sends a single
+    # operation so the [START]/[END] snippets remain self-contained. In
+    # production code, reuse GoalServiceClient and
+    # CampaignGoalConfigServiceClient instances across calls and batch
+    # independent GoalOperation or CampaignGoalConfigOperation items into a
+    # single mutate request.
     nca_goal_resource_name: str = create_nca_goal(client, customer_id)
     update_nca_goal(client, customer_id, nca_goal_resource_name)
     create_campaign_nca_config(
@@ -160,7 +172,9 @@ def update_nca_goal(
 
     client.copy_from(
         goal_operation.update_mask,
-        protobuf_helpers.field_mask(None, goal._pb),
+        protobuf_helpers.field_mask(
+            None, util.convert_proto_plus_to_protobuf(goal)
+        ),
     )
 
     goal_service: GoalServiceClient = client.get_service("GoalService")
@@ -192,6 +206,7 @@ def create_retention_goal(client: GoogleAdsClient, customer_id: str) -> str:
     # retention_goal_settings.
     value_settings = goal.retention_goal_settings.value_settings
     value_settings.additional_value = 50.0
+    # High lifetime value must be greater than additional_value.
     value_settings.additional_high_lifetime_value = 100.0
 
     goal_service: GoalServiceClient = client.get_service("GoalService")
@@ -261,7 +276,8 @@ def create_campaign_nca_config(
     nca_settings.target_option = (
         client.enums.CustomerLifecycleOptimizationModeEnum.TARGET_ALL
     )
-    # Optionally override value settings.
+    # Optionally override value settings. Set only additional_value so this
+    # configuration works across all eligible campaign types.
     nca_settings.value_settings_override.additional_value = 60.0
 
     campaign_goal_config_service: CampaignGoalConfigServiceClient = (
@@ -304,7 +320,9 @@ def create_campaign_retention_config(
     goal_config.campaign_retention_settings.target_option = (
         client.enums.CustomerLifecycleOptimizationModeEnum.TARGET_ALL
     )
-    # To bid only for existing or lapsed customers, set TARGET_SPECIFIC instead:
+    # To bid only for existing or lapsed customers (requires allowlist access,
+    # disallows value overrides, and cannot be combined with NCA or Loyalty
+    # Retention value configs on the same campaign), set TARGET_SPECIFIC:
     # goal_config.campaign_retention_settings.target_option = (
     #     client.enums.CustomerLifecycleOptimizationModeEnum.TARGET_SPECIFIC
     # )
@@ -347,6 +365,8 @@ def create_campaign_loyalty_retention_config(
     goal_config.goal = goal_resource_name
 
     # Enable bid adjustments and targeted loyalty benefits in PLAs.
+    # Note: show_targeted_loyalty_member_benefits_in_pla is supported for
+    # Performance Max and Shopping campaigns, not Search campaigns.
     loyalty_settings = goal_config.campaign_loyalty_retention_settings
     loyalty_settings.enable_bid_adjustments_for_loyalty_members = True
     loyalty_settings.show_targeted_loyalty_member_benefits_in_pla = True
@@ -373,19 +393,23 @@ if __name__ == "__main__":
             "lifecycle goal configurations."
         )
     )
+    # The following argument(s) should be provided to run the example.
     parser.add_argument(
         "-c",
         "--customer_id",
         type=str,
         required=True,
-        help="The Google Ads customer ID.",
+        help="The Google Ads customer ID (without hyphens).",
     )
     parser.add_argument(
         "-i",
         "--campaign_id",
         type=str,
         required=True,
-        help="The campaign ID to attach the lifecycle goal configuration to.",
+        help=(
+            "The ID of a supported campaign (for example, Performance Max or "
+            "Shopping) to attach the lifecycle goal configuration to."
+        ),
     )
     parser.add_argument(
         "-r",
@@ -397,7 +421,11 @@ if __name__ == "__main__":
         "-l",
         "--configure_loyalty_goal",
         action="store_true",
-        help="Also configure a Loyalty Retention goal and campaign config.",
+        help=(
+            "Also configure a Loyalty Retention goal and campaign config "
+            "(requires a Performance Max or Shopping campaign for PLA "
+            "benefits)."
+        ),
     )
     args = parser.parse_args()
 

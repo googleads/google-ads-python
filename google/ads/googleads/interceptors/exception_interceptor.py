@@ -25,7 +25,6 @@ from google.protobuf.message import Message
 import grpc
 
 from google.ads.googleads import util
-from google.ads.googleads.errors import GoogleAdsException
 from google.ads.googleads.interceptors import Interceptor, ContinuationType
 from google.ads.googleads.interceptors.response_wrappers import _UnaryStreamWrapper, _UnaryUnaryWrapper
 
@@ -273,45 +272,10 @@ class _AsyncExceptionInterceptor(Interceptor, grpc.aio.UnaryUnaryClientIntercept
 
     async def _handle_grpc_failure_async(self, response: grpc.aio.Call, exception: grpc.RpcError):
         """Async version of _handle_grpc_failure."""
-        status_code = await response.code()
-        
-        response_exception = exception
-
-        # We need to access _RETRY_STATUS_CODES from interceptor module?
-        # It's imported in interceptor.py but not exposed in ExceptionInterceptor?
-        # It is in interceptor.py as _RETRY_STATUS_CODES.
-        # We need to import it or access it.
-        # It is NOT imported in exception_interceptor.py?
-        # Let's check imports.
-
-        # exception_interceptor.py imports:
-        # from google.ads.googleads.interceptors import Interceptor, ContinuationType
-
-        # _RETRY_STATUS_CODES is defined in interceptor.py but not exported in __all__?
-        # We can access it via Interceptor._RETRY_STATUS_CODES if we added it?
-        # interceptor.py has `_RETRY_STATUS_CODES` global.
-        # It is NOT in Interceptor class.
-
-        # We can import it if we modify imports or just redefine it.
-        # Redefining is safer/easier.
-        RETRY_STATUS_CODES = (grpc.StatusCode.INTERNAL, grpc.StatusCode.RESOURCE_EXHAUSTED)
-
-        if status_code not in RETRY_STATUS_CODES:
-            trailing_metadata = await response.trailing_metadata()
-            google_ads_failure = self._get_google_ads_failure(trailing_metadata)
-
-            if google_ads_failure and response_exception:
-                request_id = self.get_request_id_from_metadata(trailing_metadata)
-                raise GoogleAdsException(
-                    response_exception, response, google_ads_failure, request_id
-                )
-            elif response_exception:
-                raise response_exception
-        elif response_exception:
-            raise response_exception
-
-        # If we got here, maybe no exception? But we only call this on error.
-        raise response_exception
+        error = await self._get_error_from_async_response(
+            response, exception, await response.code()
+        )
+        raise error
 
     async def intercept_unary_unary(
         self,

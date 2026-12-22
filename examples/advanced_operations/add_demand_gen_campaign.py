@@ -131,6 +131,7 @@ def main(client: GoogleAdsClient, customer_id: str, video_id: str) -> None:
     # [END add_demand_gen_campaign_1]
 
 
+# [START add_demand_gen_campaign_budget]
 def create_campaign_budget_operation(
     client: GoogleAdsClient, budget_resource_name: str
 ) -> MutateOperation:
@@ -162,8 +163,8 @@ def create_campaign_budget_operation(
     # Set a temporary ID in the budget's resource name so it can be referenced
     # by the campaign in later steps.
     campaign_budget.resource_name = budget_resource_name
-    # campaign_budget.period = client.enums.BudgetPeriodEnum.DAILY (default)
     return mutate_operation
+    # [END add_demand_gen_campaign_budget]
 
 
 # [START add_demand_gen_campaign_2]

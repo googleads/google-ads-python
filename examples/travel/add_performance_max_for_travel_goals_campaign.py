@@ -133,19 +133,26 @@ ASSET_GROUP_TEMPORARY_ID: int = -4
 next_temp_id: int = ASSET_GROUP_TEMPORARY_ID - 1
 
 
-def main(client: GoogleAdsClient, customer_id: str, place_id: str) -> None:
+def main(
+    client: GoogleAdsClient,
+    customer_id: str,
+    place_id: str,
+    hotel_center_account_id: int,
+) -> None:
     """The main method that creates all necessary entities for the example.
 
     Args:
         client: an initialized GoogleAdsClient instance.
         customer_id: a client customer ID.
         place_id: a place ID identifying a place in the Google Places database.
+        hotel_center_account_id: a Hotel Center account ID linked to the Google
+            Ads account.
     """
     # Retrieves an existing Hotel Center-linked hotel property asset set, which
     # will be used later to link with a newly created campaign. Do this first so
     # missing Hotel Center prerequisites fail fast before creating any assets.
     hotel_property_asset_set_resource_name: str = get_hotel_asset_set(
-        client, customer_id
+        client, customer_id, hotel_center_account_id
     )
 
     # Gets hotel asset suggestion using the TravelAssetSuggestionService.
@@ -372,8 +379,10 @@ def create_multiple_text_assets(
 
 
 # [START get_hotel_asset_set]
-def get_hotel_asset_set(client: GoogleAdsClient, customer_id: str) -> str:
-    """Retrieves a Hotel Center-linked hotel property asset set.
+def get_hotel_asset_set(
+    client: GoogleAdsClient, customer_id: str, hotel_center_account_id: int
+) -> str:
+    """Retrieves the Hotel Center-linked hotel property asset set.
 
     HOTEL_PROPERTY asset sets are automatically provisioned when you link a
     Hotel Center account to Google Ads; external callers cannot create them by
@@ -382,28 +391,29 @@ def get_hotel_asset_set(client: GoogleAdsClient, customer_id: str) -> str:
     Args:
         client: an initialized GoogleAdsClient instance.
         customer_id: a client customer ID.
+        hotel_center_account_id: a Hotel Center account ID linked to the Google
+            Ads account.
 
     Returns:
-        the resource name of an enabled, Hotel Center-linked HOTEL_PROPERTY
-        asset set.
+        the resource name of the enabled HOTEL_PROPERTY asset set linked to the
+        specified Hotel Center account.
 
     Raises:
-        ValueError: if no enabled HOTEL_PROPERTY asset set linked to a Hotel
-            Center account is found.
+        ValueError: if no enabled HOTEL_PROPERTY asset set linked to the
+            specified Hotel Center account is found.
     """
     googleads_service: GoogleAdsServiceClient = client.get_service(
         "GoogleAdsService"
     )
-    query: str = """
+    query: str = f"""
         SELECT
-          asset_set.resource_name,
-          asset_set.hotel_property_data.hotel_center_id
+          asset_set.resource_name
         FROM asset_set
         WHERE
           asset_set.type = 'HOTEL_PROPERTY'
           AND asset_set.status = 'ENABLED'
-          AND asset_set.hotel_property_data.hotel_center_id > 0
-        ORDER BY asset_set.id
+          AND asset_set.hotel_property_data.hotel_center_id =
+            {hotel_center_account_id}
         LIMIT 1"""
 
     response: SearchPager = googleads_service.search(
@@ -412,19 +422,18 @@ def get_hotel_asset_set(client: GoogleAdsClient, customer_id: str) -> str:
     first_row: Optional[GoogleAdsRow] = next(iter(response), None)
     if first_row is None:
         raise ValueError(
-            "No enabled HOTEL_PROPERTY asset set linked to a Hotel Center "
-            f"account was found for customer ID '{customer_id}'. Link a Hotel "
-            "Center account to Google Ads before creating a Performance Max "
-            "for travel goals campaign."
+            "No enabled HOTEL_PROPERTY asset set linked to Hotel Center "
+            f"account ID {hotel_center_account_id} was found for customer ID "
+            f"'{customer_id}'. Link Hotel Center account "
+            f"{hotel_center_account_id} to Google Ads before creating a "
+            "Performance Max for travel goals campaign."
         )
 
     resource_name: str = first_row.asset_set.resource_name
-    hotel_center_id: int = (
-        first_row.asset_set.hotel_property_data.hotel_center_id
-    )
     print(
         "Found a Hotel Center-linked hotel property asset set with resource "
-        f"name '{resource_name}' (Hotel Center ID: {hotel_center_id})."
+        f"name '{resource_name}' "
+        f"(Hotel Center account ID: {hotel_center_account_id})."
     )
     return resource_name
     # [END get_hotel_asset_set]
@@ -1186,6 +1195,13 @@ if __name__ == "__main__":
             "https://developers.google.com/places/web-service/place-id "
         ),
     )
+    parser.add_argument(
+        "-a",
+        "--hotel_center_account_id",
+        type=int,
+        required=True,
+        help="The Hotel Center account ID.",
+    )
 
     args: argparse.Namespace = parser.parse_args()
 
@@ -1196,7 +1212,12 @@ if __name__ == "__main__":
     )
 
     try:
-        main(googleads_client, args.customer_id, args.place_id)
+        main(
+            googleads_client,
+            args.customer_id,
+            args.place_id,
+            args.hotel_center_account_id,
+        )
     except GoogleAdsException as ex:
         print(
             f'Request with ID "{ex.request_id}" failed with status '

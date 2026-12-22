@@ -201,10 +201,14 @@ def create_demand_gen_campaign_operation(
     # Set the budget using the given budget resource name.
     campaign.campaign_budget = budget_resource_name
     # Use the Target CPA bidding strategy.
-    campaign.bidding_strategy_type = (
-        client.enums.BiddingStrategyTypeEnum.TARGET_CPA
-    )
     campaign.target_cpa.target_cpa_micros = 1_000_000
+    # Declare whether or not this campaign serves political ads targeting the
+    # EU. Valid values are:
+    #   CONTAINS_EU_POLITICAL_ADVERTISING
+    #   DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
+    campaign.contains_eu_political_advertising = (
+        client.enums.EuPoliticalAdvertisingStatusEnum.DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
+    )
     return mutate_operation
     # [END add_demand_gen_campaign_2]
 
@@ -374,7 +378,6 @@ def create_image_asset_operation(
     # existing image asset with the same content but a different name, the new
     # name will be dropped silently.
     asset.name = asset_name
-    asset.type_ = client.enums.AssetTypeEnum.IMAGE
     asset.image_asset.data = get_image_bytes_from_url(url)
 
     return mutate_operation
@@ -402,7 +405,6 @@ def create_video_asset_operation(
     asset: Asset = asset_operation.create
     asset.resource_name = asset_resource_name
     asset.name = asset_name
-    asset.type_ = client.enums.AssetTypeEnum.YOUTUBE_VIDEO
     asset.youtube_video_asset.youtube_video_id = video_id
     return mutate_operation
 

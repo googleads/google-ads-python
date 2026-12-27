@@ -40,7 +40,16 @@ from google.ads.googleads.interceptors import (
 )
 
 from types import ModuleType
-from typing import Any, Callable, Dict, List, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Sequence, Tuple, Union, cast
+
+_SyncInterceptor = Union[
+    grpc.UnaryUnaryClientInterceptor,
+    grpc.UnaryStreamClientInterceptor,
+]
+_AsyncInterceptor = Union[
+    grpc.aio.UnaryUnaryClientInterceptor,
+    grpc.aio.UnaryStreamClientInterceptor,
+]
 
 _logger = logging.getLogger(__name__)
 
@@ -445,7 +454,9 @@ class GoogleAdsClient:
         self,
         name: str,
         version: str = _DEFAULT_VERSION,
-        interceptors: Union[list, None] = None,
+        interceptors: Union[
+            List[_SyncInterceptor], List[_AsyncInterceptor], None
+        ] = None,
         is_async: bool = False,
     ) -> Any:
         """Returns a service client instance for the specified service_name.
@@ -515,8 +526,7 @@ class GoogleAdsClient:
         if is_async:
             # In async requests, separate UnaryUnary and UnaryStream
             # interceptors need to be added to the channel.
-            interceptors: List = interceptors or []
-            interceptors = interceptors + [
+            interceptors = cast(List[_AsyncInterceptor], interceptors) + [
                 AsyncUnaryUnaryMetadataInterceptor(
                     self.developer_token,
                     self.login_customer_id,
@@ -582,12 +592,7 @@ class GoogleAdsClient:
             options=_GRPC_CHANNEL_OPTIONS,
         )
 
-        interceptors: List[
-            Union[
-                grpc.UnaryUnaryClientInterceptor,
-                grpc.UnaryStreamClientInterceptor,
-            ]
-        ] = interceptors + [
+        interceptors = cast(List[_SyncInterceptor], interceptors) + [
             MetadataInterceptor(
                 self.developer_token,
                 self.login_customer_id,

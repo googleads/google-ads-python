@@ -81,7 +81,7 @@ def tests_minimum_dependency_versions(session, protobuf_implementation):
 
     constraints_file = os.path.join(CONSTRAINTS_DIR, "minimums", filename)
 
-    session.install("-e", ".")
+    session.install("-e", ".", "-c", constraints_file)
     session.install(*TEST_DEPENDENCIES, "-c", constraints_file)
     session.run(
         *TEST_COMMAND,

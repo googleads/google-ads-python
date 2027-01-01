@@ -27,6 +27,8 @@ from google.ads.googleads.interceptors import ExceptionInterceptor
 from google.ads.googleads.interceptors.exception_interceptor import (
     _UnaryStreamWrapper,
     _UnaryUnaryWrapper,
+    AsyncUnaryStreamExceptionInterceptor,
+    AsyncUnaryUnaryExceptionInterceptor,
     _AsyncExceptionInterceptor,
     _AsyncUnaryUnaryCallWrapper,
     _AsyncUnaryStreamCallWrapper,
@@ -355,6 +357,67 @@ class AsyncExceptionInterceptorTest(IsolatedAsyncioTestCase):
             An AsyncExceptionInterceptor instance.
         """
         return _AsyncExceptionInterceptor(Client._DEFAULT_VERSION, **kwargs)
+
+    def test_exception_interceptors_match_only_their_rpc_shape(self):
+        """gRPC dispatches each interceptor to its first matching RPC type."""
+        unary = AsyncUnaryUnaryExceptionInterceptor(latest_version)
+        stream = AsyncUnaryStreamExceptionInterceptor(latest_version)
+        self.assertIsInstance(unary, grpc.aio.UnaryUnaryClientInterceptor)
+        self.assertNotIsInstance(unary, grpc.aio.UnaryStreamClientInterceptor)
+        self.assertIsInstance(stream, grpc.aio.UnaryStreamClientInterceptor)
+        self.assertNotIsInstance(stream, grpc.aio.UnaryUnaryClientInterceptor)
+
+    async def test_stream_read_preserves_eof(self):
+        """Only messages should be converted to native protobuf."""
+        for plus in (True, False):
+            with self.subTest(use_proto_plus=plus):
+                call = mock.Mock()
+                call.read = mock.AsyncMock(
+                    side_effect=[ProtoPlusFixture(), grpc.aio.EOF]
+                )
+                interceptor = AsyncUnaryStreamExceptionInterceptor(
+                    latest_version, use_proto_plus=plus
+                )
+                stream = await interceptor.intercept_unary_stream(
+                    mock.AsyncMock(return_value=call), mock.Mock(), mock.Mock()
+                )
+                expected = proto.Message if plus else ProtobufMessageType
+                self.assertIsInstance(await stream.read(), expected)
+                self.assertIs(await stream.read(), grpc.aio.EOF)
+
+    async def test_stream_failure_after_partial_response(self):
+        """A failed stream carries failure details even after a message."""
+        interceptor = AsyncUnaryStreamExceptionInterceptor(latest_version)
+        metadata = (
+            (interceptor._failure_key, _MOCK_FAILURE_VALUE),
+            ("request-id", "example-id"),
+        )
+
+        class Stream:
+            async def __aiter__(self):
+                yield ProtoPlusFixture()
+                raise grpc.RpcError()
+
+            async def code(self):
+                return grpc.StatusCode.INVALID_ARGUMENT
+
+            async def trailing_metadata(self):
+                return metadata
+
+        stream = await interceptor.intercept_unary_stream(
+            mock.AsyncMock(return_value=Stream()), mock.Mock(), mock.Mock()
+        )
+        messages = []
+        with self.assertRaises(GoogleAdsException) as exc:
+            async for message in stream:
+                messages.append(message)
+        self.assertEqual(len(messages), 1)
+        self.assertIsInstance(messages[0], ProtobufMessageType)
+        self.assertEqual(exc.exception.request_id, "example-id")
+        self.assertEqual(
+            exc.exception.failure.errors[0].message,
+            "Invalid customer ID '123'.",
+        )
 
     async def test_handle_grpc_failure(self):
         """Raises non-retryable GoogleAdsFailures as GoogleAdsExceptions."""

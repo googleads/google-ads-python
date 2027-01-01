@@ -246,7 +246,9 @@ class _AsyncUnaryStreamCallWrapper(grpc.aio.UnaryStreamCall):
 
     async def read(self):
         try:
-            response =  await self._call.read()
+            response = await self._call.read()
+            if response is grpc.aio.EOF:
+                return response
             if self._use_proto_plus is True:
                 # By default this message is wrapped by proto-plus
                 return response
@@ -256,8 +258,13 @@ class _AsyncUnaryStreamCallWrapper(grpc.aio.UnaryStreamCall):
             await self._interceptor._handle_grpc_failure_async(self._call, exception)
             raise
 
-class _AsyncExceptionInterceptor(Interceptor, grpc.aio.UnaryUnaryClientInterceptor, grpc.aio.UnaryStreamClientInterceptor,):
-    """An interceptor that wraps rpc exceptions."""
+
+class _AsyncExceptionInterceptor(Interceptor):
+    """Share error handling without selecting an RPC type.
+
+    gRPC registers each interceptor under its first matching interface.
+    Only the concrete classes should inherit the gRPC interfaces.
+    """
 
     def __init__(self, api_version: str, use_proto_plus: bool = False):
         """Initializes the ExceptionInterceptor.
@@ -335,13 +342,13 @@ class AsyncUnaryUnaryExceptionInterceptor(
     _AsyncExceptionInterceptor,
     grpc.aio.UnaryUnaryClientInterceptor,
 ):
-    """An interceptor that appends custom metadata to Unary-Unary requests."""
+    """Translate errors from async unary RPCs."""
 
 class AsyncUnaryStreamExceptionInterceptor(
     _AsyncExceptionInterceptor,
     grpc.aio.UnaryStreamClientInterceptor,
 ):
-    """An interceptor that appends custom metadata to Unary-Stream requests."""
+    """Translate errors from async streaming RPCs."""
 
 __all__ = [
     "ExceptionInterceptor",

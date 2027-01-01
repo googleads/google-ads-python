@@ -1,3 +1,6 @@
+* 35.3.0
+- Add support for Python 3.15.
+
 * 35.2.0
 - Google Ads API v26_3 release.
 - Update `fetch_incentives` example to set `incentive_type` and use v26.
